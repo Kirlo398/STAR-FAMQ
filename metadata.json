@@ -1,0 +1,6 @@
+{
+  "name": "BLACK FAMQ — GTA 5 RolePlay",
+  "description": "Офіційний портал GTA 5 RolePlay сім'ї BLACK FAMQ. Подання заявок на вступ та система управління рекрутингом.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

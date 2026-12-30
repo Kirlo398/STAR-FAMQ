@@ -1,0 +1,404 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Хром замість жовтого на всьому сайті */
+@theme {
+  --color-amber-50: #f7f9ff;
+  --color-amber-100: #eef2fc;
+  --color-amber-200: #dfe5f5;
+  --color-amber-300: #c9d2ea;
+  --color-amber-400: #aab6d6;
+  --color-amber-500: #8b97b8;
+  --color-amber-600: #6b7594;
+  --color-amber-700: #515a75;
+  --color-amber-800: #373d52;
+  --color-amber-900: #23283a;
+  --color-amber-950: #12141f;
+  --color-yellow-50: #f7f9ff;
+  --color-yellow-100: #eef2fc;
+  --color-yellow-200: #dfe5f5;
+  --color-yellow-300: #c9d2ea;
+  --color-yellow-400: #aab6d6;
+  --color-yellow-500: #8b97b8;
+  --color-yellow-600: #6b7594;
+  --color-yellow-700: #515a75;
+  --color-yellow-800: #373d52;
+  --color-yellow-900: #23283a;
+  --color-yellow-950: #12141f;
+}
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --surface-bg: #050505;
+    --surface-deep: #0D0D0D;
+    --surface-panel: rgba(15, 15, 15, 0.74);
+    --surface-panel-solid: #111111;
+    --border-hairline: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.24);
+    --text-primary: #FFFFFF;
+    --text-secondary: #A0A0A0;
+    --text-muted: #666666;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--surface-bg);
+    background-image:
+      radial-gradient(circle at 20% 8%, rgba(255, 255, 255, 0.045), transparent 42%),
+      radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.03), transparent 45%),
+      radial-gradient(circle at 50% 92%, rgba(255, 255, 255, 0.025), transparent 48%);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, a, input, textarea, select {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-gothic {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.chrome-text {
+  background: linear-gradient(
+    180deg,
+    #FFFFFF 0%,
+    #E2E2E2 44%,
+    #A0A0A0 72%,
+    #EAEAEA 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mono-glass {
+  background: linear-gradient(160deg, rgba(22, 22, 22, 0.72) 0%, rgba(10, 10, 10, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.mono-glass-flat {
+  background: rgba(13, 13, 13, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.soft-glass {
+  background: linear-gradient(160deg, rgba(20, 20, 20, 0.72) 0%, rgba(10, 10, 10, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.chrome-surface {
+  background: linear-gradient(160deg, rgba(22, 22, 22, 0.76) 0%, rgba(9, 9, 9, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 1rem;
+}
+
+.mono-cta {
+  background-color: #FFFFFF;
+  color: #050505;
+  border: 1px solid #FFFFFF;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mono-cta:hover {
+  background-color: #E5E5E5;
+  border-color: #E5E5E5;
+}
+
+.mono-cta:active {
+  transform: scale(0.98);
+}
+
+.mono-outline-btn {
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mono-outline-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.mono-outline-btn:active {
+  transform: scale(0.98);
+}
+
+/* Legacy button utility aliases kept strictly monochrome for Admin & auxiliary views */
+.glow-button {
+  background-color: #FFFFFF;
+  color: #050505;
+  border: 1px solid #FFFFFF;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.glow-button:hover {
+  background-color: #E5E5E5;
+}
+
+.chrome-button {
+  background-color: #FFFFFF;
+  color: #050505;
+  border-radius: 0.75rem;
+  border: 1px solid #FFFFFF;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.chrome-button:hover {
+  background-color: #E5E5E5;
+}
+
+.chrome-outline-button {
+  background-color: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border-radius: 0.75rem;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.chrome-outline-button:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.star-logo-shadow {
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 28px rgba(255, 255, 255, 0.09));
+}
+
+.star-logo-neon {
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.16));
+}
+
+.frost-card-edge {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Monochrome background grid texture (ultra subtle) */
+.mono-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 35%, transparent 100%);
+}
+
+@keyframes logoFloatSmooth {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.animate-logo-float {
+  animation: logoFloatSmooth 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes starChromeSweep {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-16deg);
+  }
+  100% {
+    transform: translate3d(420%, 0, 0) skewX(-16deg);
+  }
+}
+
+.star-chrome-sweep {
+  animation: starChromeSweep 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.mono-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  background-color: #080808;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.mono-input::placeholder {
+  color: #666666;
+}
+
+.mono-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.52);
+  background-color: #0D0D0D;
+}
+
+.mono-input:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+/* Range slider (monochrome) */
+.star-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+}
+
+.star-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1px solid #050505;
+  cursor: pointer;
+}
+
+.star-volume-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1px solid #050505;
+  cursor: pointer;
+}
+
+/* Subtle accordion content transition */
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.accordion-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Admin neutral indicators (no garish neon glows) */
+.glow-new-app {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.36);
+}
+
+.glow-review-app {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html.no-animations,
+html.no-animations *,
+html.no-animations *::before,
+html.no-animations *::after {
+  animation: none !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* ===== Ребрендинг STAR famQ: хром і блискавки ===== */
+.scene-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.45;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% -5%, rgba(160, 178, 255, 0.16), transparent 70%),
+    radial-gradient(circle at 0% 60%, rgba(130, 150, 230, 0.07), transparent 40%),
+    radial-gradient(circle at 100% 85%, rgba(130, 150, 230, 0.07), transparent 40%);
+}
+
+.chrome-text {
+  background-image: linear-gradient(105deg, #ffffff 0%, #9aa4c2 22%, #ffffff 38%, #6d7592 55%, #e9eeff 72%, #ffffff 100%);
+  background-size: 220% 100%;
+  animation: chromeShine 7s ease-in-out infinite alternate;
+}
+
+@keyframes chromeShine {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+.mono-glass, .soft-glass, .chrome-surface, .mono-glass-flat {
+  border-color: rgba(196, 208, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+.mono-cta, .chrome-button, .glow-button {
+  background-image: linear-gradient(180deg, #ffffff 0%, #c5cde4 48%, #eef1fb 100%);
+  box-shadow: 0 0 22px rgba(170, 188, 255, 0.28);
+}
+
+.mono-outline-btn:hover, .chrome-outline-button:hover {
+  box-shadow: 0 0 18px rgba(170, 188, 255, 0.25);
+}
+
+.star-logo-neon, .star-logo-shadow {
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 22px rgba(170, 188, 255, 0.35));
+}

@@ -1,0 +1,758 @@
+{
+  "entities": {
+    "Application": {
+      "title": "Application",
+      "description": "Recruitment application submitted by a prospective STAR famQ member.",
+      "type": "object",
+      "properties": {
+        "nickname": {
+          "type": "string",
+          "description": "In-game GTA 5 RolePlay character nickname",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "realName": {
+          "type": "string",
+          "description": "Applicant real first name",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "staticId": {
+          "type": "string",
+          "description": "Player static ID on the RP server",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "age": {
+          "type": "integer",
+          "description": "Applicant real age"
+        },
+        "hoursInGame": {
+          "type": "integer",
+          "description": "Total hours played in GTA 5 / RP"
+        },
+        "discord": {
+          "type": "string",
+          "description": "Applicant Discord handle",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "familyDirection": {
+          "type": "string",
+          "description": "Legacy single direction field (crime, farm, or both) retained for older records",
+          "enum": ["crime", "farm", "both"]
+        },
+        "familyDirections": {
+          "type": "array",
+          "description": "Selected activity directions in the family (one or both of: crime, farm)"
+        },
+        "lockKey": {
+          "type": "string",
+          "description": "Normalized Discord lock identifier matching submission_locks document ID",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "whyUs": {
+          "type": "string",
+          "description": "Motivation statement explaining why the applicant wants to join STAR famQ",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "rpExperience": {
+          "type": "string",
+          "description": "Previous RolePlay families or factions experience",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "description": "Current moderation status of the application",
+          "enum": ["new", "reviewed", "accepted", "rejected"]
+        },
+        "adminComment": {
+          "type": "string",
+          "description": "Internal comment written by an administrator",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial submission"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last document update"
+        },
+        "lastStatusChangeAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status transition"
+        },
+        "lastUpdatedByUid": {
+          "type": "string",
+          "description": "UID of the last administrator who updated the application",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "lastUpdatedByEmail": {
+          "type": "string",
+          "description": "Email of the last administrator who updated the application",
+          "minLength": 0,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "nickname",
+        "realName",
+        "staticId",
+        "age",
+        "hoursInGame",
+        "discord",
+        "familyDirections",
+        "lockKey",
+        "whyUs",
+        "rpExperience",
+        "status",
+        "adminComment",
+        "createdAt",
+        "updatedAt",
+        "lastStatusChangeAt",
+        "lastUpdatedByUid",
+        "lastUpdatedByEmail"
+      ]
+    },
+    "SubmissionLock": {
+      "title": "SubmissionLock",
+      "description": "Anti-duplicate lock keyed by normalized Discord handle to prevent duplicate submissions without exposing applications.",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "description": "ID of the linked application document",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when lock was created"
+        }
+      },
+      "required": ["applicationId", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized STAR famQ administrator account keyed by verified lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email address",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Administrator display name or in-game nickname",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned administrative role",
+          "enum": ["admin", "super_admin"]
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the administrator currently has active panel access"
+        },
+        "addedByEmail": {
+          "type": "string",
+          "description": "Email of the Super Admin who granted access",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin was added"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last role/status change"
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "active",
+        "addedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoleDefinition": {
+      "title": "RoleDefinition",
+      "description": "Metadata and permission matrix definition for administrative roles.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Role identifier",
+          "enum": ["admin", "super_admin"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable role title in Ukrainian",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "description": "Role capabilities summary",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "canProcessApplications": {
+          "type": "boolean"
+        },
+        "canDeleteApplications": {
+          "type": "boolean"
+        },
+        "canManageAdmins": {
+          "type": "boolean"
+        },
+        "canManageSettings": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "code",
+        "title",
+        "description",
+        "canProcessApplications",
+        "canDeleteApplications",
+        "canManageAdmins",
+        "canManageSettings",
+        "updatedAt"
+      ]
+    },
+    "StatusHistoryEntry": {
+      "title": "StatusHistoryEntry",
+      "description": "Immutable audit record of application status changes, comments, and deletions.",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "applicantDiscord": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "action": {
+          "type": "string",
+          "enum": ["status_change", "comment_update", "deleted"]
+        },
+        "previousStatus": {
+          "type": "string",
+          "enum": ["new", "reviewed", "accepted", "rejected"]
+        },
+        "newStatus": {
+          "type": "string",
+          "enum": ["new", "reviewed", "accepted", "rejected", "deleted"]
+        },
+        "commentSnapshot": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "changedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "changedByEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "applicationId",
+        "applicantNickname",
+        "applicantDiscord",
+        "action",
+        "previousStatus",
+        "newStatus",
+        "commentSnapshot",
+        "changedByUid",
+        "changedByEmail",
+        "changedAt"
+      ]
+    },
+    "RecruitmentSettings": {
+      "title": "RecruitmentSettings",
+      "description": "Global recruitment configuration for STAR famQ.",
+      "type": "object",
+      "properties": {
+        "recruitmentOpen": {
+          "type": "boolean"
+        },
+        "minHoursRequired": {
+          "type": "integer"
+        },
+        "minAgeRequired": {
+          "type": "integer"
+        },
+        "discordInviteUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "announcement": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recruitmentOpen",
+        "minHoursRequired",
+        "minAgeRequired",
+        "discordInviteUrl",
+        "announcement",
+        "updatedByEmail",
+        "updatedAt"
+      ]
+    },
+    "MediaMember": {
+      "title": "MediaMember",
+      "description": "Authorized STAR FAMQ creator granted the Media role by an admin, keyed by lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "addedByEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "active",
+        "addedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaStream": {
+      "title": "MediaStream",
+      "description": "Publicly visible stream announcement posted by an authorized Media member or admin.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "streamerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["Twitch", "YouTube", "Kick", "TikTok", "Інше"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "streamUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://.+"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "promoCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "streamerName",
+        "platform",
+        "title",
+        "streamUrl",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Streamer or admin-published media promo code displayed on the Promocodes page.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "bonusText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "source": {
+          "type": "string",
+          "enum": ["admin", "media"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "code",
+        "ownerName",
+        "bonusText",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FamilyActivityMember": {
+      "title": "FamilyActivityMember",
+      "description": "Publicly visible STAR famQ member activity record (hours played and completed quests) managed by admins and enriched with API combat data.",
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "type": "integer",
+          "description": "In-game character ID from ng-gta5 API or 0 for manually created entries"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "hoursPlayed": {
+          "type": "number",
+          "description": "Total active hours played in the current cycle"
+        },
+        "questsCompleted": {
+          "type": "integer",
+          "description": "Count of completed family quests"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["api", "manual"]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "characterId",
+        "nickname",
+        "hoursPlayed",
+        "questsCompleted",
+        "source",
+        "note",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DriftRecord": {
+      "title": "DriftRecord",
+      "description": "Publicly visible Winter Drift 3D high-score entry without PII.",
+      "type": "object",
+      "properties": {
+        "playerName": {
+          "type": "string",
+          "description": "Driver display nickname",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "score": {
+          "type": "integer",
+          "description": "Total drift run score"
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest combo multiplier achieved during the run"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of record submission"
+        }
+      },
+      "required": ["playerName", "score", "maxCombo", "createdAt"]
+    },
+    "AimRecord": {
+      "title": "AimRecord",
+      "description": "Publicly visible GTA 5 Aim Trainer high-score entry without PII.",
+      "type": "object",
+      "properties": {
+        "playerName": {
+          "type": "string",
+          "description": "Shooter display nickname",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "weapon": {
+          "type": "string",
+          "enum": ["revolver", "carbine"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["flick", "tracking", "classic30"]
+        },
+        "score": {
+          "type": "integer",
+          "description": "Total round score"
+        },
+        "accuracy": {
+          "type": "integer",
+          "description": "Shot accuracy percentage (0-100)"
+        },
+        "headshots": {
+          "type": "integer",
+          "description": "Headshots landed in the round"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of record submission"
+        }
+      },
+      "required": [
+        "playerName",
+        "weapon",
+        "mode",
+        "score",
+        "accuracy",
+        "headshots",
+        "createdAt"
+      ]
+    },
+    "TrackedStreamer": {
+      "title": "TrackedStreamer",
+      "description": "Public tracked streaming channel handle monitored automatically for live Discord announcements (zero PII)",
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": ["Twitch", "YouTube", "Kick", "TikTok"],
+          "description": "Streaming platform identifier"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9._-]+$",
+          "description": "Normalized platform nickname/handle without URL prefix or spaces"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Display name shown in Discord embeds and on the Media page"
+        },
+        "promoCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Optional promo code linked to this streamer"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether automatic live monitoring is enabled for this channel"
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the admin who added the tracked streamer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "platform",
+        "handle",
+        "displayName",
+        "promoCode",
+        "active",
+        "addedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Recruitment applications readable strictly by admins; writable publicly on creation with strict validation and duplicate lock."
+    },
+    "/submission_locks/{lockKey}": {
+      "schema": { "$ref": "#/entities/SubmissionLock" },
+      "description": "Atomic anti-duplicate submission lock keyed by normalized Discord handle."
+    },
+    "/admins/{adminEmail}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator registry keyed by lowercase email, managed strictly by Super Admin."
+    },
+    "/roles/{roleCode}": {
+      "schema": { "$ref": "#/entities/RoleDefinition" },
+      "description": "Role definitions (admin, super_admin) managed strictly by Super Admin."
+    },
+    "/status_history/{historyId}": {
+      "schema": { "$ref": "#/entities/StatusHistoryEntry" },
+      "description": "Immutable audit log of status transitions, admin comments, and spam deletions."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RecruitmentSettings" },
+      "description": "Recruitment settings document (settings/recruitment) readable publicly on get, writable only by Super Admin."
+    },
+    "/media_members/{memberEmail}": {
+      "schema": { "$ref": "#/entities/MediaMember" },
+      "description": "Legacy media role members keyed by lowercase email."
+    },
+    "/media_streams/{streamId}": {
+      "schema": { "$ref": "#/entities/MediaStream" },
+      "description": "Stream links published by admins or legacy media creators; publicly readable without exposing email PII."
+    },
+    "/promo_codes/{promoId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Media promo codes published by Media creators (own codes) or admins; publicly readable without exposing email PII."
+    },
+    "/family_activity/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyActivityMember" },
+      "description": "STAR famQ activity and quest tracking records readable publicly without email PII and managed strictly by verified admins."
+    },
+    "/drift_records/{recordId}": {
+      "schema": { "$ref": "#/entities/DriftRecord" },
+      "description": "Public Winter Drift 3D leaderboard scores (append-only for players, admin-deletable, zero PII)."
+    },
+    "/aim_records/{recordId}": {
+      "schema": { "$ref": "#/entities/AimRecord" },
+      "description": "Public GTA 5 Aim Trainer leaderboard scores (append-only for players, admin-deletable, zero PII)."
+    },
+    "/tracked_streamers/{streamerId}": {
+      "schema": { "$ref": "#/entities/TrackedStreamer" },
+      "description": "Public list of tracked streamer platform handles monitored automatically for live Discord announcements (zero PII, admin-managed)."
+    }
+  }
+}

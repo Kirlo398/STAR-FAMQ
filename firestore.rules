@@ -1,0 +1,626 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 128 && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrappedSuperAdmin() {
+      return isEmailVerified() && authEmail() == 'beseveckirill@gmail.com';
+    }
+
+    function hasAdminDoc() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/admins/$(authEmail()));
+    }
+
+    function adminDocData() {
+      return get(/databases/$(database)/documents/admins/$(authEmail())).data;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedSuperAdmin()
+        || (hasAdminDoc() && adminDocData().active == true && adminDocData().role == 'super_admin');
+    }
+
+    function isAdmin() {
+      return isBootstrappedSuperAdmin()
+        || (hasAdminDoc() && adminDocData().active == true && adminDocData().role in ['admin', 'super_admin']);
+    }
+
+    function hasMediaDoc() {
+      return isEmailVerified()
+        && exists(/databases/$(database)/documents/media_members/$(authEmail()));
+    }
+
+    function mediaDocData() {
+      return get(/databases/$(database)/documents/media_members/$(authEmail())).data;
+    }
+
+    function isMediaCreator() {
+      return hasMediaDoc() && mediaDocData().active == true;
+    }
+
+    function canPostMedia() {
+      return isAdmin() || isMediaCreator();
+    }
+
+    // Entity Validation Blueprints
+    function isValidApplication(data) {
+      return data.keys().hasAll([
+          'nickname', 'staticId', 'age', 'hoursInGame', 'discord', 'lockKey',
+          'whyUs', 'rpExperience', 'status', 'adminComment',
+          'createdAt', 'updatedAt', 'lastStatusChangeAt',
+          'lastUpdatedByUid', 'lastUpdatedByEmail'
+        ])
+        && data.keys().hasOnly([
+          'nickname', 'realName', 'staticId', 'age', 'hoursInGame', 'discord',
+          'familyDirection', 'familyDirections', 'lockKey', 'whyUs', 'rpExperience',
+          'status', 'adminComment', 'createdAt', 'updatedAt', 'lastStatusChangeAt',
+          'lastUpdatedByUid', 'lastUpdatedByEmail'
+        ])
+        && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 40
+        && (!('realName' in data) || (data.realName is string && data.realName.size() >= 2 && data.realName.size() <= 40))
+        && data.staticId is string && data.staticId.size() >= 1 && data.staticId.size() <= 30
+        && data.age is int && data.age >= 1 && data.age <= 99
+        && data.hoursInGame is int && data.hoursInGame >= 0 && data.hoursInGame <= 50000
+        && data.discord is string && data.discord.size() >= 2 && data.discord.size() <= 64
+        && (!('familyDirection' in data) || (data.familyDirection is string && data.familyDirection in ['crime', 'farm', 'both']))
+        && (!('familyDirections' in data) || (
+          data.familyDirections is list
+          && data.familyDirections.size() >= 1
+          && data.familyDirections.size() <= 2
+          && data.familyDirections[0] is string
+          && data.familyDirections.hasOnly(['crime', 'farm'])
+        ))
+        && isValidId(data.lockKey) && data.lockKey.size() <= 64
+        && data.whyUs is string && data.whyUs.size() >= 10 && data.whyUs.size() <= 1500
+        && data.rpExperience is string && data.rpExperience.size() <= 1000
+        && data.status is string && data.status in ['new', 'reviewed', 'accepted', 'rejected']
+        && data.adminComment is string && data.adminComment.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastStatusChangeAt is timestamp
+        && data.lastUpdatedByUid is string && data.lastUpdatedByUid.size() <= 128
+        && data.lastUpdatedByEmail is string && data.lastUpdatedByEmail.size() <= 128;
+    }
+
+    function isValidSubmissionLock(data) {
+      return data.keys().hasAll(['applicationId', 'createdAt'])
+        && data.keys().hasOnly(['applicationId', 'createdAt'])
+        && isValidId(data.applicationId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data, docEmail) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'addedByEmail', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'addedByEmail', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email == docEmail
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 64
+        && data.role is string && data.role in ['admin', 'super_admin']
+        && data.active is bool
+        && data.addedByEmail is string && data.addedByEmail.size() >= 5 && data.addedByEmail.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoleDefinition(data, roleCode) {
+      return data.keys().hasAll([
+          'code', 'title', 'description',
+          'canProcessApplications', 'canDeleteApplications',
+          'canManageAdmins', 'canManageSettings', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'title', 'description',
+          'canProcessApplications', 'canDeleteApplications',
+          'canManageAdmins', 'canManageSettings', 'updatedAt'
+        ])
+        && data.code is string && data.code == roleCode && data.code in ['admin', 'super_admin']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 64
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 300
+        && data.canProcessApplications is bool
+        && data.canDeleteApplications is bool
+        && data.canManageAdmins is bool
+        && data.canManageSettings is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStatusHistory(data) {
+      return data.keys().hasAll([
+          'applicationId', 'applicantNickname', 'applicantDiscord',
+          'action', 'previousStatus', 'newStatus', 'commentSnapshot',
+          'changedByUid', 'changedByEmail', 'changedAt'
+        ])
+        && data.keys().hasOnly([
+          'applicationId', 'applicantNickname', 'applicantDiscord',
+          'action', 'previousStatus', 'newStatus', 'commentSnapshot',
+          'changedByUid', 'changedByEmail', 'changedAt'
+        ])
+        && isValidId(data.applicationId)
+        && data.applicantNickname is string && data.applicantNickname.size() >= 2 && data.applicantNickname.size() <= 40
+        && data.applicantDiscord is string && data.applicantDiscord.size() >= 2 && data.applicantDiscord.size() <= 64
+        && data.action is string && data.action in ['status_change', 'comment_update', 'deleted']
+        && data.previousStatus is string && data.previousStatus in ['new', 'reviewed', 'accepted', 'rejected']
+        && data.newStatus is string && data.newStatus in ['new', 'reviewed', 'accepted', 'rejected', 'deleted']
+        && data.commentSnapshot is string && data.commentSnapshot.size() <= 1000
+        && data.changedByUid is string && data.changedByUid == request.auth.uid && data.changedByUid.size() <= 128
+        && data.changedByEmail is string && data.changedByEmail.lower() == authEmail() && data.changedByEmail.size() <= 128
+        && data.changedAt is timestamp;
+    }
+
+    function isValidRecruitmentSettings(data) {
+      return data.keys().hasAll([
+          'recruitmentOpen', 'minHoursRequired', 'minAgeRequired',
+          'discordInviteUrl', 'announcement', 'updatedByEmail', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recruitmentOpen', 'minHoursRequired', 'minAgeRequired',
+          'discordInviteUrl', 'announcement', 'updatedByEmail', 'updatedAt'
+        ])
+        && data.recruitmentOpen is bool
+        && data.minHoursRequired is int && data.minHoursRequired >= 0 && data.minHoursRequired <= 10000
+        && data.minAgeRequired is int && data.minAgeRequired >= 0 && data.minAgeRequired <= 99
+        && data.discordInviteUrl is string && data.discordInviteUrl.size() <= 200
+        && data.announcement is string && data.announcement.size() <= 400
+        && data.updatedByEmail is string && data.updatedByEmail.lower() == authEmail() && data.updatedByEmail.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaMember(data, docEmail) {
+      return data.keys().hasAll(['email', 'displayName', 'active', 'addedByEmail', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'active', 'addedByEmail', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email == docEmail
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 64
+        && data.active is bool
+        && data.addedByEmail is string && data.addedByEmail.size() >= 5 && data.addedByEmail.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaStream(data) {
+      return data.keys().hasAll([
+          'authorUid', 'streamerName', 'platform', 'title',
+          'streamUrl', 'description', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'streamerName', 'platform', 'title',
+          'streamUrl', 'description', 'promoCode', 'createdAt', 'updatedAt'
+        ])
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.streamerName is string && data.streamerName.size() >= 2 && data.streamerName.size() <= 40
+        && data.platform is string && data.platform in ['Twitch', 'YouTube', 'Kick', 'TikTok', 'Інше']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.streamUrl is string && data.streamUrl.size() >= 10 && data.streamUrl.size() <= 300
+        && data.streamUrl.matches('^https://.+$')
+        && data.description is string && data.description.size() <= 280
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromoCode(data) {
+      return data.keys().hasAll([
+          'authorUid', 'code', 'ownerName', 'bonusText', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'code', 'ownerName', 'bonusText', 'source', 'createdAt', 'updatedAt'
+        ])
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 40
+        && data.bonusText is string && data.bonusText.size() <= 160
+        && data.source is string && data.source in ['admin', 'media']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyActivityMember(data) {
+      return data.keys().hasAll([
+          'characterId', 'nickname', 'hoursPlayed', 'questsCompleted',
+          'source', 'note', 'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'characterId', 'nickname', 'hoursPlayed', 'questsCompleted',
+          'source', 'note', 'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.characterId is int && data.characterId >= 0 && data.characterId <= 999999999
+        && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 40
+        && (data.hoursPlayed is int || data.hoursPlayed is float) && data.hoursPlayed >= 0 && data.hoursPlayed <= 10000
+        && data.questsCompleted is int && data.questsCompleted >= 0 && data.questsCompleted <= 10000
+        && data.source is string && data.source in ['api', 'manual']
+        && data.note is string && data.note.size() <= 80
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriftRecord(data) {
+      return data.keys().hasAll(['playerName', 'score', 'maxCombo', 'createdAt'])
+        && data.keys().hasOnly(['playerName', 'score', 'maxCombo', 'createdAt'])
+        && data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 24
+        && data.score is int && data.score >= 100 && data.score <= 9999999
+        && data.maxCombo is int && data.maxCombo >= 1 && data.maxCombo <= 99
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAimRecord(data) {
+      return data.keys().hasAll(['playerName', 'weapon', 'mode', 'score', 'accuracy', 'headshots', 'createdAt'])
+        && data.keys().hasOnly(['playerName', 'weapon', 'mode', 'score', 'accuracy', 'headshots', 'createdAt'])
+        && data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 24
+        && data.weapon is string && data.weapon in ['revolver', 'carbine']
+        && data.mode is string && data.mode in ['flick', 'tracking', 'classic30']
+        && data.score is int && data.score >= 50 && data.score <= 999999
+        && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+        && data.headshots is int && data.headshots >= 0 && data.headshots <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTrackedStreamer(data) {
+      return data.keys().hasAll([
+          'platform', 'handle', 'displayName', 'promoCode',
+          'active', 'addedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'platform', 'handle', 'displayName', 'promoCode',
+          'active', 'addedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.platform is string && data.platform in ['Twitch', 'YouTube', 'Kick', 'TikTok']
+        && data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 64
+        && data.handle.matches('^[a-zA-Z0-9._-]+$')
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40
+        && data.promoCode is string && data.promoCode.size() <= 32
+        && data.active is bool
+        && data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Applications collection
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(applicationId)
+        && isValidApplication(incoming())
+        && incoming().keys().hasAll(['realName', 'familyDirections'])
+        && incoming().status == 'new'
+        && incoming().adminComment == ''
+        && incoming().lastUpdatedByUid == ''
+        && incoming().lastUpdatedByEmail == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastStatusChangeAt == request.time
+        && !exists(/databases/$(database)/documents/submission_locks/$(incoming().lockKey))
+        && existsAfter(/databases/$(database)/documents/submission_locks/$(incoming().lockKey))
+        && getAfter(/databases/$(database)/documents/submission_locks/$(incoming().lockKey)).data.applicationId == applicationId;
+
+      allow update: if isValidId(applicationId)
+        && isAdmin()
+        && isValidApplication(incoming())
+        && incoming().nickname == existing().nickname
+        && (!('realName' in incoming()) || ('realName' in existing() && incoming().realName == existing().realName))
+        && incoming().staticId == existing().staticId
+        && incoming().age == existing().age
+        && incoming().hoursInGame == existing().hoursInGame
+        && incoming().discord == existing().discord
+        && (!('familyDirection' in incoming()) || ('familyDirection' in existing() && incoming().familyDirection == existing().familyDirection))
+        && (!('familyDirections' in incoming()) || ('familyDirections' in existing() && incoming().familyDirections == existing().familyDirections))
+        && incoming().lockKey == existing().lockKey
+        && incoming().whyUs == existing().whyUs
+        && incoming().rpExperience == existing().rpExperience
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().lastUpdatedByUid == request.auth.uid
+        && incoming().lastUpdatedByEmail.lower() == authEmail()
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt', 'lastStatusChangeAt', 'lastUpdatedByUid', 'lastUpdatedByEmail'
+            ])
+            && incoming().lastStatusChangeAt == request.time
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'adminComment', 'updatedAt', 'lastUpdatedByUid', 'lastUpdatedByEmail'
+            ])
+            && incoming().lastStatusChangeAt == existing().lastStatusChangeAt
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'adminComment', 'updatedAt', 'lastStatusChangeAt', 'lastUpdatedByUid', 'lastUpdatedByEmail'
+            ])
+            && incoming().lastStatusChangeAt == request.time
+          )
+        );
+
+      allow delete: if isValidId(applicationId) && isSuperAdmin();
+    }
+
+    // Anti-duplicate submission locks
+    match /submission_locks/{lockKey} {
+      allow get: if isValidId(lockKey) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(lockKey)
+        && lockKey.size() <= 64
+        && isValidSubmissionLock(incoming())
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/applications/$(incoming().applicationId))
+        && existsAfter(/databases/$(database)/documents/applications/$(incoming().applicationId))
+        && getAfter(/databases/$(database)/documents/applications/$(incoming().applicationId)).data.lockKey == lockKey;
+
+      allow update: if false;
+      allow delete: if isValidId(lockKey) && isSuperAdmin();
+    }
+
+    // Administrators collection (keyed by lowercase email)
+    match /admins/{adminEmail} {
+      allow get: if isValidEmailId(adminEmail) && isEmailVerified() && (authEmail() == adminEmail || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidEmailId(adminEmail)
+        && isSuperAdmin()
+        && isValidAdminUser(incoming(), adminEmail)
+        && incoming().addedByEmail.lower() == authEmail()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidEmailId(adminEmail)
+        && isValidAdminUser(incoming(), adminEmail)
+        && incoming().email == existing().email
+        && incoming().addedByEmail == existing().addedByEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt'])
+          ) || (
+            isAdmin()
+            && authEmail() == adminEmail
+            && incoming().role == existing().role
+            && incoming().active == existing().active
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidEmailId(adminEmail)
+        && isSuperAdmin()
+        && adminEmail != 'beseveckirill@gmail.com';
+    }
+
+    // Role definitions collection
+    match /roles/{roleCode} {
+      allow get: if isValidId(roleCode) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(roleCode)
+        && isSuperAdmin()
+        && isValidRoleDefinition(incoming(), roleCode)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(roleCode)
+        && isSuperAdmin()
+        && isValidRoleDefinition(incoming(), roleCode)
+        && incoming().code == existing().code
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Status change history (immutable audit log)
+    match /status_history/{historyId} {
+      allow get: if isValidId(historyId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(historyId)
+        && isAdmin()
+        && isValidStatusHistory(incoming())
+        && incoming().changedAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // Recruitment settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'recruitment' || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(settingId)
+        && settingId == 'recruitment'
+        && isSuperAdmin()
+        && isValidRecruitmentSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && settingId == 'recruitment'
+        && isSuperAdmin()
+        && isValidRecruitmentSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Media role members (managed by any active admin)
+    match /media_members/{memberEmail} {
+      allow get: if isValidEmailId(memberEmail) && isEmailVerified() && (authEmail() == memberEmail || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidEmailId(memberEmail)
+        && isAdmin()
+        && isValidMediaMember(incoming(), memberEmail)
+        && incoming().addedByEmail.lower() == authEmail()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidEmailId(memberEmail)
+        && isAdmin()
+        && isValidMediaMember(incoming(), memberEmail)
+        && incoming().email == existing().email
+        && incoming().addedByEmail == existing().addedByEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'active', 'updatedAt']);
+
+      allow delete: if isValidEmailId(memberEmail) && isAdmin();
+    }
+
+    // Public Media Star FamQ stream showcase (no PII stored)
+    match /media_streams/{streamId} {
+      allow get: if isValidId(streamId);
+      allow list: if true;
+
+      allow create: if isValidId(streamId)
+        && canPostMedia()
+        && isValidMediaStream(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(streamId)
+        && (isAdmin() || (isMediaCreator() && existing().authorUid == request.auth.uid))
+        && isValidMediaStream(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'streamerName', 'platform', 'title', 'streamUrl', 'description', 'promoCode', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(streamId)
+        && (isAdmin() || (isMediaCreator() && existing().authorUid == request.auth.uid));
+    }
+
+    // Public Media Promo Codes showcase (no PII stored)
+    match /promo_codes/{promoId} {
+      allow get: if isValidId(promoId);
+      allow list: if true;
+
+      allow create: if isValidId(promoId)
+        && (isAdmin() || (isMediaCreator() && incoming().source == 'media'))
+        && isValidPromoCode(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(promoId)
+        && (isAdmin() || (isMediaCreator() && existing().authorUid == request.auth.uid))
+        && isValidPromoCode(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().source == existing().source
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'ownerName', 'bonusText', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(promoId)
+        && (isAdmin() || (isMediaCreator() && existing().authorUid == request.auth.uid));
+    }
+
+    // Public STAR famQ activity & quests leaderboard (no PII stored)
+    match /family_activity/{memberId} {
+      allow get: if isValidId(memberId);
+      allow list: if true;
+
+      allow create: if isValidId(memberId)
+        && isAdmin()
+        && isValidFamilyActivityMember(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(memberId)
+        && isAdmin()
+        && isValidFamilyActivityMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'characterId', 'nickname', 'hoursPlayed', 'questsCompleted',
+          'source', 'note', 'updatedByUid', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    // Public Winter Drift 3D records leaderboard (append-only, zero PII)
+    match /drift_records/{recordId} {
+      allow get: if isValidId(recordId);
+      allow list: if true;
+
+      allow create: if isValidId(recordId)
+        && isValidDriftRecord(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Public GTA 5 Aim Trainer records leaderboard (append-only, zero PII)
+    match /aim_records/{recordId} {
+      allow get: if isValidId(recordId);
+      allow list: if true;
+
+      allow create: if isValidId(recordId)
+        && isValidAimRecord(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    // Public tracked streamer handles for automatic Discord live notifications (zero PII)
+    match /tracked_streamers/{streamerId} {
+      allow get: if isValidId(streamerId);
+      allow list: if true;
+
+      allow create: if isValidId(streamerId)
+        && isAdmin()
+        && isValidTrackedStreamer(incoming())
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(streamerId)
+        && isAdmin()
+        && isValidTrackedStreamer(incoming())
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'platform', 'handle', 'displayName', 'promoCode', 'active', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(streamerId) && isAdmin();
+    }
+  }
+}
